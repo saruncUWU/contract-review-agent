@@ -1,0 +1,28 @@
+# 密钥和本地配置
+.env
+.env.*
+!.env.example
+
+# Python 运行缓存
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# 虚拟环境
+.venv/
+venv/
+
+# 运行时数据：上传合同、解析结果、报告和服务日志
+data/
+logs/
+*.log
+
+# 操作系统与编辑器
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+

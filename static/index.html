@@ -1,0 +1,1820 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>合同审查台</title>
+  <style>
+    :root {
+      --ink: #172033;
+      --muted: #637083;
+      --subtle: #8a94a6;
+      --line: #e2e7ef;
+      --line-strong: #d2dae6;
+      --navy: #14213b;
+      --navy-2: #1d3157;
+      --accent: #3f66c4;
+      --accent-dark: #2c50a4;
+      --accent-soft: #edf2ff;
+      --canvas: #eef2f7;
+      --paper: #ffffff;
+      --high: #aa2318;
+      --high-bg: #fdf0ee;
+      --high-border: #efc1bb;
+      --medium: #975505;
+      --medium-bg: #fff5e4;
+      --medium-border: #efd198;
+      --low: #1f7150;
+      --low-bg: #eaf7f0;
+      --low-border: #b9e1cc;
+      --radius: 15px;
+      --shadow: 0 14px 40px rgba(22, 38, 73, .08);
+      --shadow-soft: 0 4px 16px rgba(22, 38, 73, .05);
+    }
+
+    * { box-sizing: border-box; }
+    html { min-width: 320px; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 8% 8%, rgba(63, 102, 196, .08), transparent 28rem),
+        linear-gradient(180deg, #f3f6fa 0%, var(--canvas) 55%, #e9eef5 100%);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, select { font: inherit; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    a { color: inherit; }
+    .hidden { display: none !important; }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+    }
+
+    /* top bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      color: #f5f8ff;
+      background:
+        radial-gradient(circle at 85% 15%, rgba(93, 135, 224, .28), transparent 23rem),
+        linear-gradient(115deg, #13203a 0%, #182a4a 60%, #1b3158 100%);
+      box-shadow: 0 8px 28px rgba(10, 24, 54, .22);
+    }
+    .topbar-inner {
+      width: min(1720px, 100%);
+      margin: 0 auto;
+      padding: 11px 22px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(145deg, #f7b955, #e99834);
+      color: #1b2943;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 21px;
+      font-weight: 800;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 6px 18px rgba(0, 0, 0, .18);
+    }
+    .brand-title { font-size: 16px; font-weight: 760; letter-spacing: .04em; line-height: 1.25; }
+    .brand-sub { margin-top: 2px; color: #aebfdb; font-size: 10px; letter-spacing: .06em; }
+    .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .top-right {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 35px;
+      padding: 0 13px;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      background: #fff;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 650;
+      line-height: 1;
+      white-space: nowrap;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform .15s ease, background .15s ease, border-color .15s ease,
+        box-shadow .15s ease, opacity .15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+    .btn:focus-visible, select:focus-visible, .risk-card:focus-visible, .mark:focus-visible {
+      outline: 3px solid rgba(86, 135, 238, .55);
+      outline-offset: 2px;
+    }
+    .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+    .btn-primary {
+      background: linear-gradient(135deg, #4a72d2, #345bb8);
+      color: #fff;
+      box-shadow: 0 8px 20px rgba(52, 91, 184, .25);
+    }
+    .btn-primary:hover { background: linear-gradient(135deg, #547cdb, #3156ad); }
+    .btn-top-primary {
+      background: #fff;
+      color: #17243e;
+      box-shadow: 0 5px 16px rgba(0, 0, 0, .15);
+    }
+    .btn-top-primary:hover { background: #f3f6ff; }
+    .btn-light-outline {
+      color: #eaf0ff;
+      background: rgba(255, 255, 255, .07);
+      border-color: rgba(255, 255, 255, .22);
+    }
+    .btn-light-outline:hover { background: rgba(255, 255, 255, .13); }
+    .btn-report {
+      color: #dce8ff;
+      background: rgba(255, 255, 255, .07);
+      border-color: rgba(255, 255, 255, .22);
+    }
+    .btn-report:hover { background: rgba(255, 255, 255, .14); }
+    .history-label { color: #9eb0cf; font-size: 11px; letter-spacing: .08em; }
+    .history-select {
+      width: 205px;
+      height: 35px;
+      padding: 0 28px 0 10px;
+      border: 1px solid rgba(255, 255, 255, .2);
+      border-radius: 9px;
+      color: #f0f5ff;
+      background: rgba(255, 255, 255, .08);
+      font-size: 12px;
+      text-overflow: ellipsis;
+    }
+    .history-select option { color: #172033; background: #fff; }
+    .history-select:disabled { opacity: .55; }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 30px;
+      padding: 0 10px;
+      border: 1px solid rgba(255, 255, 255, .16);
+      border-radius: 999px;
+      color: #d7e1f4;
+      background: rgba(255, 255, 255, .06);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #8ea2c2;
+    }
+    .status-pending .status-dot, .status-parsing .status-dot, .status-reviewing .status-dot {
+      background: #f3b54c;
+      box-shadow: 0 0 0 4px rgba(243, 181, 76, .12);
+      animation: pulse-dot 1.4s infinite;
+    }
+    .status-completed .status-dot { background: #58c998; }
+    .status-blocked .status-dot { background: #ee7a6d; }
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: .45; transform: scale(.78); }
+    }
+    .risk-badge {
+      display: inline-flex;
+      align-items: center;
+      height: 30px;
+      padding: 0 11px;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .risk-badge.tone-high { color: #8f1b12; background: #ffe5e0; border-color: #f5c0b9; }
+    .risk-badge.tone-medium { color: #7d4602; background: #fff0cf; border-color: #efd29b; }
+    .risk-badge.tone-low { color: #166144; background: #e1f5ea; border-color: #b6dfc9; }
+
+    /* page shell */
+    .page-wrap {
+      width: min(1720px, 100%);
+      margin: 0 auto;
+      padding: 16px 22px 28px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    .notice {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding: 11px 14px;
+      border: 1px solid #f0c7bf;
+      border-radius: 11px;
+      background: #fff5f3;
+      color: #82231a;
+      font-size: 13px;
+      line-height: 1.55;
+      box-shadow: var(--shadow-soft);
+    }
+    .notice.warning { border-color: #ecd29d; background: #fff9ed; color: #744c0c; }
+    .notice .notice-text { flex: 1; }
+    .notice-close {
+      flex-shrink: 0;
+      width: 25px;
+      height: 25px;
+      border: 0;
+      border-radius: 7px;
+      color: currentColor;
+      background: transparent;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .notice-close:hover { background: rgba(0, 0, 0, .06); }
+
+    /* empty state */
+    .empty-state {
+      display: grid;
+      grid-template-columns: minmax(0, 1.07fr) minmax(360px, .93fr);
+      align-items: center;
+      gap: 48px;
+      padding: 54px 36px 46px;
+      min-height: 520px;
+    }
+    .hero-kicker, .eyebrow {
+      color: var(--accent-dark);
+      font-size: 11px;
+      font-weight: 760;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+    .hero-copy h1 {
+      margin: 15px 0 17px;
+      font-size: clamp(36px, 5vw, 62px);
+      line-height: 1.13;
+      letter-spacing: -.045em;
+      font-weight: 790;
+      color: #13213a;
+    }
+    .hero-copy h1 span {
+      color: #385fb8;
+      background: linear-gradient(180deg, transparent 73%, rgba(238, 176, 68, .38) 73%);
+      padding: 0 4px;
+    }
+    .hero-lead {
+      max-width: 610px;
+      margin: 0;
+      color: #536176;
+      font-size: 15px;
+      line-height: 1.85;
+    }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 24px; }
+    .btn-lg { height: 43px; padding: 0 18px; font-size: 14px; border-radius: 11px; }
+    .hero-hint { margin-top: 11px; color: var(--subtle); font-size: 12px; }
+    .feature-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 11px 22px;
+      margin: 30px 0 0;
+      padding: 0;
+      list-style: none;
+      max-width: 600px;
+    }
+    .feature-list li {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      color: #445268;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+    .feature-check {
+      flex-shrink: 0;
+      width: 17px;
+      height: 17px;
+      margin-top: 1px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      color: #fff;
+      background: #4d73c9;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .hero-visual {
+      position: relative;
+      height: 370px;
+      min-width: 0;
+    }
+    .hero-visual::before {
+      content: "";
+      position: absolute;
+      inset: 12px 8px 20px 20px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse, rgba(71, 106, 184, .15), transparent 68%);
+      filter: blur(8px);
+      transform: rotate(-8deg);
+    }
+    .mock-sheet {
+      position: absolute;
+      top: 20px;
+      left: 10px;
+      width: 68%;
+      padding: 25px 25px 29px;
+      border: 1px solid #dfe5ef;
+      border-radius: 13px;
+      background: #fff;
+      box-shadow: 0 24px 50px rgba(27, 46, 88, .14);
+      transform: rotate(-3.2deg);
+    }
+    .mock-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: #edf2ff;
+      color: #4567b4;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .03em;
+    }
+    .mock-line {
+      height: 7px;
+      margin-top: 12px;
+      border-radius: 99px;
+      background: #e7ecf4;
+    }
+    .mock-line.w-84 { width: 84%; }
+    .mock-line.w-76 { width: 76%; }
+    .mock-line.w-60 { width: 60%; }
+    .mock-line.w-48 { width: 48%; }
+    .mock-line.heading { height: 12px; margin-top: 0; background: #304b80; }
+    .mock-mark {
+      margin: 17px 0 16px;
+      padding: 10px 11px 11px;
+      border-radius: 7px;
+      color: #5e281f;
+      background: #fde9e5;
+      border-left: 3px solid #d15b4d;
+      font-family: Georgia, "Songti SC", "SimSun", serif;
+      font-size: 12px;
+      line-height: 1.7;
+    }
+    .mock-mark span {
+      display: inline-block;
+      margin-left: 5px;
+      padding: 1px 5px;
+      border-radius: 3px;
+      background: #e9b6af;
+      color: #7c2018;
+      font-family: sans-serif;
+      font-size: 9px;
+      font-weight: 700;
+      vertical-align: 1px;
+    }
+    .mock-side {
+      position: absolute;
+      right: 0;
+      bottom: 10px;
+      width: 45%;
+      padding: 14px;
+      border: 1px solid #dfe5ef;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, .96);
+      box-shadow: 0 18px 42px rgba(27, 46, 88, .16);
+    }
+    .mock-side-title { color: #6b7890; font-size: 10px; font-weight: 700; letter-spacing: .08em; }
+    .mock-card {
+      margin-top: 10px;
+      padding: 11px;
+      border: 1px solid #e9edf4;
+      border-radius: 8px;
+      background: #fbfcfe;
+    }
+    .mock-card + .mock-card { background: #fffaf2; border-color: #f4e5ca; }
+    .mock-card-head { display: flex; align-items: center; justify-content: space-between; }
+    .mock-pill { padding: 2px 6px; border-radius: 4px; font-size: 9px; font-weight: 700; }
+    .mock-pill.red { color: #8e2319; background: #fbe0dc; }
+    .mock-pill.amber { color: #7c4b06; background: #faeac9; }
+    .mock-card-lines { margin-top: 8px; }
+    .mock-card-lines .mock-line { height: 5px; margin-top: 6px; }
+
+    /* workbench */
+    .contract-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 16px 19px;
+      margin-bottom: 14px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, .93);
+      box-shadow: var(--shadow-soft);
+    }
+    .contract-title-block { min-width: 0; }
+    .contract-title-block h1 {
+      margin: 4px 0 5px;
+      color: #14213a;
+      font-size: 22px;
+      line-height: 1.35;
+      font-weight: 760;
+      letter-spacing: -.02em;
+      overflow-wrap: anywhere;
+    }
+    .file-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px 8px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.55;
+    }
+    .file-meta .file-name { color: #3e4b61; font-weight: 600; }
+    .meta-dot { color: #b2bccb; }
+    .meta-chips {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 7px;
+      max-width: 61%;
+    }
+    .meta-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      max-width: 100%;
+      padding: 5px 9px;
+      border: 1px solid #e0e7f1;
+      border-radius: 8px;
+      background: #f8fafd;
+      color: #33435c;
+      font-size: 11px;
+      line-height: 1.35;
+    }
+    .meta-chip .chip-label {
+      flex-shrink: 0;
+      color: #77859a;
+      font-size: 10px;
+      font-weight: 650;
+    }
+    .meta-chip .chip-value {
+      max-width: 220px;
+      overflow: hidden;
+      color: #273750;
+      font-weight: 600;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .meta-chip.wide .chip-value { max-width: 360px; }
+    .meta-chip.missing .chip-value { color: #9ba5b4; font-weight: 500; }
+
+    /* progress and blocked states */
+    .state-panel { margin-bottom: 14px; }
+    .progress-card, .blocked-card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fff;
+      box-shadow: var(--shadow-soft);
+    }
+    .progress-card {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 18px;
+      padding: 22px 23px;
+    }
+    .progress-spinner {
+      flex-shrink: 0;
+      width: 35px;
+      height: 35px;
+      border: 3px solid #dfe7f7;
+      border-top-color: #4670ce;
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .progress-copy { flex: 1; min-width: 260px; }
+    .progress-copy h2, .blocked-copy h2 {
+      margin: 5px 0 5px;
+      color: #1a2942;
+      font-size: 18px;
+      line-height: 1.45;
+      letter-spacing: -.01em;
+    }
+    .progress-copy p, .blocked-copy p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.7;
+    }
+    .timeline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .timeline li {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 9px 6px 6px;
+      border: 1px solid #e5eaf2;
+      border-radius: 999px;
+      color: #8995a7;
+      background: #f9fafc;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+    .step-index {
+      display: grid;
+      place-items: center;
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      color: #9aa7b9;
+      background: #edf1f6;
+      font-size: 10px;
+      font-weight: 750;
+    }
+    .timeline li.done { color: #42715c; background: #f2faf6; border-color: #d8eee2; }
+    .timeline li.done .step-index { color: #fff; background: #5cac86; }
+    .timeline li.active { color: #233f7e; background: #eff4ff; border-color: #cbd9f7; font-weight: 650; }
+    .timeline li.active .step-index { color: #fff; background: #4670ce; }
+    .blocked-card {
+      display: flex;
+      align-items: center;
+      gap: 17px;
+      flex-wrap: wrap;
+      padding: 20px 22px;
+      border-color: #f0c7bf;
+      background: linear-gradient(135deg, #fffafa, #fff5f2);
+    }
+    .blocked-icon {
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      color: #fff;
+      background: #c64a3d;
+      font-family: Georgia, serif;
+      font-size: 22px;
+      font-weight: 800;
+    }
+    .blocked-copy { flex: 1; min-width: 250px; }
+    .blocked-hint { margin-top: 7px; color: #9a6b64; font-size: 12px; }
+
+    /* two-pane workspace */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) minmax(370px, .86fr);
+      gap: 15px;
+      height: clamp(480px, calc(100vh - 277px), 900px);
+      min-height: 0;
+    }
+    .pane {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--paper);
+      box-shadow: var(--shadow);
+    }
+    .doc-pane { border-top: 3px solid #4268bf; }
+    .risk-pane { border-top: 3px solid #d99a36; background: #f8fafd; }
+    .pane-head {
+      flex-shrink: 0;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px 12px;
+      border-bottom: 1px solid var(--line);
+      background: #fff;
+    }
+    .pane-title-wrap { min-width: 0; }
+    .pane-head h2 {
+      margin: 0;
+      color: #1a2942;
+      font-size: 15px;
+      line-height: 1.35;
+      letter-spacing: .01em;
+      font-weight: 730;
+    }
+    .pane-sub {
+      margin-top: 4px;
+      color: #8490a2;
+      font-size: 11px;
+      line-height: 1.45;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 6px 10px;
+      color: #8692a4;
+      font-size: 10px;
+      line-height: 1.4;
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+    .legend-swatch { width: 9px; height: 9px; border-radius: 3px; }
+    .legend-swatch.high { background: #f0b5ad; box-shadow: inset 0 -2px #cd5a4d; }
+    .legend-swatch.medium { background: #f4d89d; box-shadow: inset 0 -2px #cc8d2d; }
+    .doc-body {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      scroll-behavior: smooth;
+      padding: 29px 39px 44px;
+      background:
+        linear-gradient(180deg, rgba(253, 252, 248, .95), #fffefb 130px);
+      color: #223047;
+      font-family: "Songti SC", "SimSun", "Noto Serif CJK SC", "Source Han Serif SC", Georgia, serif;
+      font-size: 16px;
+      line-height: 1.98;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .doc-body::selection, .doc-body ::selection { background: #bfd3ff; }
+    .mark {
+      border-radius: 2px;
+      cursor: pointer;
+      transition: background .15s ease, box-shadow .15s ease;
+    }
+    .mark-high { background: #fce6e2; box-shadow: inset 0 -2px 0 rgba(207, 84, 69, .78); }
+    .mark-medium { background: #fff0d2; box-shadow: inset 0 -2px 0 rgba(203, 138, 32, .72); }
+    .mark:hover { background: #f7d1ca; }
+    .mark-medium:hover { background: #f8dfb2; }
+    .mark.active {
+      background: #ffd8d1;
+      box-shadow: inset 0 -2px 0 #bd3f31, 0 0 0 2px rgba(73, 107, 187, .24);
+    }
+    .mark-medium.active {
+      background: #ffe0a8;
+      box-shadow: inset 0 -2px 0 #b27315, 0 0 0 2px rgba(73, 107, 187, .24);
+    }
+    .doc-placeholder, .risk-empty, .risk-placeholder {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 100%;
+      padding: 32px;
+      color: #8490a5;
+      text-align: center;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Microsoft YaHei", sans-serif;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+    .placeholder-mark {
+      display: grid;
+      place-items: center;
+      width: 42px;
+      height: 42px;
+      border: 1px dashed #c5cfdf;
+      border-radius: 12px;
+      color: #8fa1bd;
+      background: #f8fafc;
+      font-family: Georgia, serif;
+      font-size: 20px;
+    }
+    .risk-list {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      scroll-behavior: smooth;
+      padding: 13px;
+      background:
+        linear-gradient(180deg, #f4f7fb, #f8fafd 180px);
+    }
+    .mode-chip {
+      flex-shrink: 0;
+      padding: 4px 8px;
+      border: 1px solid #cbd8f4;
+      border-radius: 999px;
+      color: #34599f;
+      background: #edf3ff;
+      font-size: 10px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .mode-chip.partial { color: #7e4b07; background: #fff5e5; border-color: #efd3a0; }
+    .mode-chip.rules { color: #7d4038; background: #fff2ef; border-color: #f0c7bf; }
+    .fallback-note {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 11px;
+      padding: 10px 11px;
+      border: 1px solid #efd4a2;
+      border-radius: 9px;
+      color: #7b520e;
+      background: #fff9ed;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+    .fallback-note .note-dot { color: #c88c27; font-size: 14px; line-height: 1.2; }
+    .risk-group-title {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin: 5px 2px 9px;
+      color: #748196;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .06em;
+    }
+    .risk-group-title + .risk-card { margin-top: 0; }
+    .risk-group-title .group-dot { width: 7px; height: 7px; border-radius: 50%; }
+    .risk-group-title.high .group-dot { background: #c45447; }
+    .risk-group-title.medium .group-dot { background: #c48b2e; }
+    .risk-group-title .group-count {
+      margin-left: auto;
+      color: #a3adbb;
+      font-weight: 600;
+      letter-spacing: 0;
+    }
+    .risk-card {
+      display: block;
+      width: 100%;
+      margin: 0 0 10px;
+      padding: 14px 14px 13px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      color: inherit;
+      background: #fff;
+      box-shadow: 0 2px 10px rgba(27, 46, 88, .035);
+      text-align: left;
+      cursor: pointer;
+      transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease;
+    }
+    .risk-card:hover {
+      border-color: #c4d0e4;
+      box-shadow: 0 6px 18px rgba(27, 46, 88, .075);
+      transform: translateY(-1px);
+    }
+    .risk-card.active {
+      border-color: #5c7fcf;
+      box-shadow: 0 0 0 2px rgba(70, 103, 177, .13), 0 8px 22px rgba(27, 46, 88, .1);
+    }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .card-level {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 760;
+      letter-spacing: .02em;
+    }
+    .card-level.high { color: var(--high); background: var(--high-bg); border-color: var(--high-border); }
+    .card-level.medium { color: var(--medium); background: var(--medium-bg); border-color: var(--medium-border); }
+    .card-source { color: #93a0b2; font-size: 10px; white-space: nowrap; }
+    .risk-card h3 {
+      margin: 9px 0 5px;
+      color: #1a2942;
+      font-size: 15px;
+      font-weight: 740;
+      line-height: 1.5;
+      letter-spacing: -.005em;
+    }
+    .card-location {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+      margin-bottom: 10px;
+      color: #8a96a9;
+      font-size: 11px;
+      line-height: 1.5;
+    }
+    .no-anchor {
+      display: inline-flex;
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: #8b5b13;
+      background: #fff3df;
+      font-size: 10px;
+    }
+    .card-quote {
+      margin: 0 0 11px;
+      padding: 9px 11px;
+      border-left: 3px solid #d4ddea;
+      border-radius: 0 7px 7px 0;
+      color: #4b5a70;
+      background: #f7f9fc;
+      font-family: "Songti SC", "SimSun", "Noto Serif CJK SC", Georgia, serif;
+      font-size: 13px;
+      line-height: 1.75;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .card-quote.missing {
+      color: #8b6b66;
+      background: #fff8f6;
+      border-left-color: #e9b8b0;
+      font-family: inherit;
+      font-size: 12px;
+    }
+    .card-section { margin-top: 8px; }
+    .section-label {
+      margin-bottom: 2px;
+      color: #8a96a8;
+      font-size: 10px;
+      font-weight: 760;
+      letter-spacing: .05em;
+    }
+    .card-section p {
+      margin: 0;
+      color: #435069;
+      font-size: 12.5px;
+      line-height: 1.7;
+      overflow-wrap: anywhere;
+    }
+    .card-section.suggestion p { color: #2e4e78; }
+    .risk-empty {
+      min-height: 240px;
+      padding: 24px 18px;
+      color: #7f8da2;
+    }
+    .risk-empty strong { color: #4d5d75; font-size: 14px; }
+
+    .footer {
+      padding: 8px 22px 22px;
+      color: #8895a8;
+      font-size: 11px;
+      line-height: 1.6;
+      text-align: center;
+    }
+
+    @keyframes pulse-marker {
+      0% { box-shadow: 0 0 0 0 rgba(67, 103, 190, .28); }
+      100% { box-shadow: 0 0 0 9px rgba(67, 103, 190, 0); }
+    }
+
+    @media (max-width: 1260px) {
+      .brand-sub { display: none; }
+      .history-select { width: 172px; }
+      .meta-chips { max-width: 57%; }
+      .meta-chip .chip-value { max-width: 160px; }
+      .meta-chip.wide .chip-value { max-width: 260px; }
+    }
+    @media (max-width: 1020px) {
+      .topbar { position: static; }
+      .top-actions { order: 3; width: 100%; }
+      .top-right { margin-left: 0; flex: 1; justify-content: flex-end; }
+      .empty-state { grid-template-columns: 1fr; gap: 28px; padding: 34px 10px 30px; }
+      .hero-visual { display: none; }
+      .contract-head { flex-direction: column; }
+      .meta-chips { max-width: none; justify-content: flex-start; }
+      .workspace { grid-template-columns: 1fr; height: auto; }
+      .doc-pane { min-height: 500px; max-height: 78vh; }
+      .risk-pane { min-height: 320px; max-height: none; }
+      .risk-list { max-height: none; overflow: visible; }
+    }
+    @media (max-width: 680px) {
+      .topbar-inner { padding: 10px 13px; gap: 9px; }
+      .top-actions { display: grid; grid-template-columns: 1fr 1fr; }
+      .top-actions .btn-top-primary { grid-column: 1 / -1; }
+      .top-actions .btn { width: 100%; }
+      .top-right { width: 100%; justify-content: flex-start; }
+      .history-select { flex: 1; min-width: 150px; }
+      .page-wrap { padding: 11px 11px 22px; }
+      .topbar .history-label { display: none; }
+      .doc-body { padding: 22px 20px 34px; font-size: 15px; line-height: 1.9; }
+      .pane-head { padding: 12px 13px 10px; flex-wrap: wrap; }
+      .legend { justify-content: flex-start; }
+      .hero-copy h1 { font-size: 39px; }
+      .feature-list { grid-template-columns: 1fr; }
+      .progress-card, .blocked-card { padding: 16px; }
+      .contract-head { padding: 14px; }
+      .contract-title-block h1 { font-size: 19px; }
+      .meta-chip .chip-value { max-width: 200px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand" aria-label="合同审查台">
+        <div class="brand-mark" aria-hidden="true">合</div>
+        <div>
+          <div class="brand-title">合同审查台</div>
+          <div class="brand-sub">风险可定位 · 建议可修改</div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button class="btn btn-top-primary js-upload" type="button">上传合同</button>
+        <input id="fileInput" type="file" accept=".docx,.pdf,.txt" hidden>
+        <button class="btn btn-light-outline" type="button" data-demo="software-procurement">软件采购示例</button>
+        <button class="btn btn-light-outline" type="button" data-demo="sales-contract">销售合同示例</button>
+      </div>
+
+      <div class="top-right">
+        <label class="history-label" for="taskSelect">历史</label>
+        <select id="taskSelect" class="history-select" aria-label="选择历史审查任务" disabled>
+          <option>暂无记录</option>
+        </select>
+        <span id="topStatus" class="status-pill status-idle">
+          <span class="status-dot"></span><span id="topStatusText">未上传</span>
+        </span>
+        <span id="topOverall" class="risk-badge hidden">--</span>
+        <a id="reportLink" class="btn btn-report hidden" href="#" download>导出报告</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="page-wrap">
+    <div id="notice" class="notice hidden" role="alert">
+      <span id="noticeText" class="notice-text"></span>
+      <button id="noticeClose" class="notice-close" type="button" aria-label="关闭提示">×</button>
+    </div>
+
+    <section id="emptyState" class="empty-state">
+      <div class="hero-copy">
+        <div class="hero-kicker">Contract review · local demo</div>
+        <h1>每一条风险，<br><span>都回到原文。</span></h1>
+        <p class="hero-lead">
+          上传合同后，系统会提取正文与关键信息，按条款识别高风险和中风险，
+          并把每条修改建议锚定到原文。支持 DOCX、PDF、TXT，PDF 优先使用 MinerU 云端解析，
+          不可用时自动回退到本地文本层提取。
+        </p>
+        <div class="hero-actions">
+          <button class="btn btn-primary btn-lg js-upload" type="button">上传合同</button>
+          <button class="btn btn-lg" type="button" data-demo="software-procurement">演示软件采购合同</button>
+          <button class="btn btn-lg" type="button" data-demo="sales-contract">演示销售合同</button>
+        </div>
+        <div class="hero-hint">两份示例均为自造数据，只用于展示审查流程，不构成法律意见。</div>
+        <ul class="feature-list">
+          <li><span class="feature-check">✓</span><span>条款切分与原文起止坐标</span></li>
+          <li><span class="feature-check">✓</span><span>点击卡片定位原文，点击高亮反查风险</span></li>
+          <li><span class="feature-check">✓</span><span>qwen-flash + 规则引擎双重判断与兜底</span></li>
+          <li><span class="feature-check">✓</span><span>综合风险等级与 Markdown 审查报告导出</span></li>
+        </ul>
+      </div>
+
+      <div class="hero-visual" aria-hidden="true">
+        <div class="mock-sheet">
+          <div class="mock-tag">示例 · 软件采购合同</div>
+          <div class="mock-line heading w-48" style="margin-top: 22px;"></div>
+          <div class="mock-line w-84"></div>
+          <div class="mock-line w-76"></div>
+          <div class="mock-mark">
+            本合同项下软件产品及其源代码等知识产权均归乙方（供应商）单独所有。<span>高风险</span>
+          </div>
+          <div class="mock-line heading w-60"></div>
+          <div class="mock-line w-84"></div>
+          <div class="mock-line w-48"></div>
+          <div class="mock-mark" style="background:#fff3de;border-left-color:#c98b2e;color:#65440f;">
+            双方对履约过程中知悉的商业秘密负有保密义务。<span style="background:#efd09a;color:#6d4605;">中风险</span>
+          </div>
+          <div class="mock-line w-76"></div>
+          <div class="mock-line w-60"></div>
+        </div>
+        <div class="mock-side">
+          <div class="mock-side-title">RISK CARDS</div>
+          <div class="mock-card">
+            <div class="mock-card-head">
+              <span class="mock-pill red">高风险</span>
+              <span class="mock-side-title">规则 + 模型</span>
+            </div>
+            <div class="mock-card-lines">
+              <div class="mock-line w-84"></div>
+              <div class="mock-line w-76"></div>
+              <div class="mock-line w-60"></div>
+            </div>
+          </div>
+          <div class="mock-card">
+            <div class="mock-card-head">
+              <span class="mock-pill amber">中风险</span>
+              <span class="mock-side-title">规则</span>
+            </div>
+            <div class="mock-card-lines">
+              <div class="mock-line w-84"></div>
+              <div class="mock-line w-60"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="workbench" class="workbench hidden">
+      <div class="contract-head">
+        <div class="contract-title-block">
+          <div class="eyebrow">Contract review</div>
+          <h1 id="workbenchTitle">合同审查</h1>
+          <div id="fileMeta" class="file-meta"></div>
+        </div>
+        <div id="metaChips" class="meta-chips"></div>
+      </div>
+
+      <div id="statePanel" class="state-panel" aria-live="polite"></div>
+
+      <div id="workspace" class="workspace hidden">
+        <article class="pane doc-pane" aria-label="合同正文">
+          <div class="pane-head">
+            <div class="pane-title-wrap">
+              <h2>合同正文</h2>
+              <div id="docInfo" class="pane-sub"></div>
+            </div>
+            <div class="legend" aria-label="风险高亮图例">
+              <span class="legend-item"><span class="legend-swatch high"></span>高风险</span>
+              <span class="legend-item"><span class="legend-swatch medium"></span>中风险</span>
+              <span class="legend-item">点击高亮或卡片可双向定位</span>
+            </div>
+          </div>
+          <div id="docBody" class="doc-body" tabindex="0" aria-label="合同正文，风险条款已高亮"></div>
+        </article>
+
+        <aside class="pane risk-pane" aria-label="审查风险卡片">
+          <div class="pane-head">
+            <div class="pane-title-wrap">
+              <h2>审查风险</h2>
+              <div id="riskCounts" class="pane-sub"></div>
+            </div>
+            <span id="analysisMode" class="mode-chip hidden"></span>
+          </div>
+          <div id="riskList" class="risk-list"></div>
+        </aside>
+      </div>
+    </section>
+  </div>
+
+  <footer class="footer">
+    合同审查演示系统 · 自造示例数据 · 审查结果仅供辅助参考，请由法务人员复核 · 后端 8010
+  </footer>
+
+  <noscript>
+    <div class="notice" style="margin: 16px 22px;">此页面需要启用 JavaScript 才能使用合同审查功能。</div>
+  </noscript>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const STATUS_LABEL = {
+        pending: "排队中",
+        parsing: "解析中",
+        reviewing: "审查中",
+        completed: "已完成",
+        blocked: "已阻断",
+        idle: "未上传"
+      };
+      const RISK_LABEL = { high: "高风险", medium: "中风险", low: "低风险" };
+      const MODE_LABEL = { llm: "模型 + 规则", partial: "部分规则兜底", rules: "规则兜底" };
+      const SOURCE_LABEL = { rule: "规则", llm: "qwen-flash", "rule+llm": "规则 + 模型" };
+      const METHOD_LABEL = {
+        docx: "DOCX 段落与表格",
+        txt: "TXT 纯文本",
+        mineru: "MinerU 云端解析",
+        pypdf_fallback: "pypdf 本地回退"
+      };
+      const ACTIVE_STATUSES = new Set(["pending", "parsing", "reviewing"]);
+      const STORAGE_KEY = "contract-review:last-task";
+      const STAGES = ["接收合同", "解析正文", "逐条审查", "生成报告"];
+      const STATUS_STAGE = { pending: 0, parsing: 1, reviewing: 2, completed: 3 };
+
+      const $ = (selector, root) => (root || document).querySelector(selector);
+      const $$ = (selector, root) => Array.from((root || document).querySelectorAll(selector));
+      const els = {
+        fileInput: $("#fileInput"),
+        uploadButtons: $$(".js-upload"),
+        demoButtons: $$("[data-demo]"),
+        taskSelect: $("#taskSelect"),
+        topStatus: $("#topStatus"),
+        topStatusText: $("#topStatusText"),
+        topOverall: $("#topOverall"),
+        reportLink: $("#reportLink"),
+        notice: $("#notice"),
+        noticeText: $("#noticeText"),
+        noticeClose: $("#noticeClose"),
+        emptyState: $("#emptyState"),
+        workbench: $("#workbench"),
+        workbenchTitle: $("#workbenchTitle"),
+        fileMeta: $("#fileMeta"),
+        metaChips: $("#metaChips"),
+        statePanel: $("#statePanel"),
+        workspace: $("#workspace"),
+        docInfo: $("#docInfo"),
+        docBody: $("#docBody"),
+        riskCounts: $("#riskCounts"),
+        analysisMode: $("#analysisMode"),
+        riskList: $("#riskList")
+      };
+
+      const state = {
+        currentTaskId: null,
+        currentTask: null,
+        selectedRiskId: null,
+        busy: false,
+        loadGeneration: 0,
+        pollGeneration: 0,
+        pollTimer: null
+      };
+
+      function el(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined && text !== null) node.textContent = text;
+        return node;
+      }
+
+      function readLastTask() {
+        try { return window.localStorage.getItem(STORAGE_KEY); }
+        catch (_error) { return null; }
+      }
+
+      function saveLastTask(id) {
+        try { window.localStorage.setItem(STORAGE_KEY, id); }
+        catch (_error) { /* 忽略无法使用本地存储的情况 */ }
+      }
+
+      function formatDateTime(iso, compact) {
+        const date = new Date(iso);
+        if (Number.isNaN(date.getTime())) return "";
+        const pad = (value) => String(value).padStart(2, "0");
+        const month = pad(date.getMonth() + 1);
+        const day = pad(date.getDate());
+        const hours = pad(date.getHours());
+        const minutes = pad(date.getMinutes());
+        if (compact) return `${month}-${day} ${hours}:${minutes}`;
+        return `${date.getFullYear()}-${month}-${day} ${hours}:${minutes}`;
+      }
+
+      function detailMessage(payload, fallback) {
+        if (!payload) return fallback;
+        const detail = payload.detail;
+        if (typeof detail === "string" && detail.trim()) return detail;
+        if (Array.isArray(detail)) {
+          const messages = detail.map((item) => {
+            if (typeof item === "string") return item;
+            if (item && typeof item === "object") return item.msg || item.message || "";
+            return "";
+          }).filter(Boolean);
+          if (messages.length) return messages.join("；");
+        }
+        if (detail && typeof detail === "object") {
+          return detail.message || detail.msg || fallback;
+        }
+        return fallback;
+      }
+
+      async function fetchJson(url, options) {
+        let response;
+        try {
+          response = await fetch(url, Object.assign({ cache: "no-store" }, options || {}));
+        } catch (_error) {
+          throw new Error("无法连接后端服务，请确认 8010 服务正在运行");
+        }
+        let payload = null;
+        try { payload = await response.json(); } catch (_error) { payload = null; }
+        if (!response.ok) {
+          throw new Error(detailMessage(payload, `请求失败（HTTP ${response.status}）`));
+        }
+        return payload;
+      }
+
+      function showNotice(message, tone) {
+        els.noticeText.textContent = message;
+        els.notice.classList.remove("hidden", "warning");
+        if (tone === "warning") els.notice.classList.add("warning");
+      }
+
+      function clearNotice() {
+        els.notice.classList.add("hidden");
+        els.noticeText.textContent = "";
+      }
+
+      function setBusy(value) {
+        state.busy = value;
+        els.uploadButtons.forEach((button) => { button.disabled = value; });
+        els.demoButtons.forEach((button) => { button.disabled = value; });
+        document.body.classList.toggle("is-busy", value);
+      }
+
+      function statusLabel(status) { return STATUS_LABEL[status] || status || "未知"; }
+
+      function riskToneClass(value) {
+        return value === "high" ? "tone-high" : value === "medium" ? "tone-medium" : "tone-low";
+      }
+
+      function renderTop(task) {
+        if (!task) {
+          els.topStatus.className = "status-pill status-idle";
+          els.topStatusText.textContent = "未上传";
+          els.topOverall.className = "risk-badge hidden";
+          els.reportLink.classList.add("hidden");
+          document.title = "合同审查台";
+          return;
+        }
+        els.topStatus.className = `status-pill status-${task.status || "idle"}`;
+        els.topStatusText.textContent = statusLabel(task.status);
+        if (task.overall_risk) {
+          els.topOverall.className = `risk-badge ${riskToneClass(task.overall_risk)}`;
+          els.topOverall.textContent = `综合 · ${RISK_LABEL[task.overall_risk] || task.overall_risk}`;
+        } else {
+          els.topOverall.className = "risk-badge hidden";
+        }
+        if (task.status === "completed" && task.report_available) {
+          els.reportLink.href = `/api/contracts/${encodeURIComponent(task.id)}/report.md`;
+          els.reportLink.classList.remove("hidden");
+        } else {
+          els.reportLink.classList.add("hidden");
+        }
+        const title = (task.metadata && task.metadata.title) || task.original_filename || "合同审查";
+        document.title = `${title} · 合同审查台`;
+      }
+
+      function renderHistoryOptions(tasks, preferredId) {
+        els.taskSelect.replaceChildren();
+        if (!tasks.length) {
+          const option = el("option", "", "暂无记录");
+          option.value = "";
+          els.taskSelect.appendChild(option);
+          els.taskSelect.disabled = true;
+          return;
+        }
+        tasks.forEach((task) => {
+          const option = document.createElement("option");
+          option.value = task.id;
+          const parts = [task.original_filename || "未命名合同", statusLabel(task.status)];
+          if (task.status === "completed" && task.overall_risk) {
+            parts.push(RISK_LABEL[task.overall_risk] || task.overall_risk);
+          }
+          const time = formatDateTime(task.created_at, true);
+          if (time) parts.push(time);
+          option.textContent = parts.join(" · ");
+          els.taskSelect.appendChild(option);
+        });
+        els.taskSelect.disabled = false;
+        const target = preferredId && tasks.some((task) => task.id === preferredId)
+          ? preferredId
+          : state.currentTaskId || tasks[0].id;
+        els.taskSelect.value = target;
+      }
+
+      async function refreshHistory(preferredId) {
+        const tasks = await fetchJson("/api/contracts");
+        renderHistoryOptions(tasks, preferredId || state.currentTaskId);
+        return tasks;
+      }
+
+      function appendFileMeta(parts) {
+        els.fileMeta.replaceChildren();
+        parts.filter(Boolean).forEach((part, index) => {
+          if (index > 0) els.fileMeta.appendChild(el("span", "meta-dot", "·"));
+          els.fileMeta.appendChild(el("span", part.fileName ? "file-name" : "", part.text));
+        });
+      }
+
+      function metaChip(label, value, options) {
+        const opts = options || {};
+        const chip = el("span", `meta-chip${opts.wide ? " wide" : ""}${opts.missing ? " missing" : ""}`);
+        chip.appendChild(el("span", "chip-label", label));
+        const text = value || "未识别";
+        const valueNode = el("span", "chip-value", text);
+        valueNode.title = text;
+        chip.appendChild(valueNode);
+        return chip;
+      }
+
+      function renderContractHead(task) {
+        const metadata = task.metadata || {};
+        els.workbenchTitle.textContent = metadata.title || task.original_filename || "合同审查";
+        const parse = task.parse || {};
+        const parts = [
+          { text: task.original_filename || "未命名合同", fileName: true },
+          { text: `上传于 ${formatDateTime(task.created_at) || "未知时间"}` }
+        ];
+        if (parse.method) parts.push({ text: METHOD_LABEL[parse.method] || parse.method });
+        appendFileMeta(parts);
+        els.fileMeta.title = parse.note || "";
+
+        els.metaChips.replaceChildren();
+        if (!task.metadata) {
+          els.metaChips.appendChild(metaChip("合同信息", task.status === "pending" ? "等待解析" : "正在提取", { missing: true }));
+          return;
+        }
+
+        const parties = metadata.parties || [];
+        if (parties.length) {
+          parties.forEach((party) => {
+            els.metaChips.appendChild(metaChip(party.role || "当事人", party.name));
+          });
+        } else {
+          els.metaChips.appendChild(metaChip("当事人", "未识别", { missing: true }));
+        }
+        const amount = metadata.amount_text
+          ? `${metadata.amount_text}${metadata.currency ? `（${metadata.currency}）` : ""}`
+          : "";
+        els.metaChips.appendChild(metaChip("合同金额", amount, { missing: !amount }));
+        els.metaChips.appendChild(metaChip("履行期限", metadata.term || "", { wide: true, missing: !metadata.term }));
+        els.metaChips.appendChild(metaChip("生效条件", metadata.effective_condition || "", { wide: true, missing: !metadata.effective_condition }));
+      }
+
+      function timelineFor(status) {
+        const current = STATUS_STAGE[status] || 0;
+        const list = el("ol", "timeline");
+        STAGES.forEach((name, index) => {
+          let className = "";
+          if (index < current) className = "done";
+          else if (index === current) className = "active";
+          const item = el("li", className);
+          item.appendChild(el("span", "step-index", className === "done" ? "✓" : String(index + 1)));
+          item.appendChild(el("span", "", name));
+          list.appendChild(item);
+        });
+        return list;
+      }
+
+      function renderStatePanel(task) {
+        els.statePanel.replaceChildren();
+        if (!task) return;
+        if (task.status === "completed") {
+          els.statePanel.classList.add("hidden");
+          return;
+        }
+        els.statePanel.classList.remove("hidden");
+
+        if (task.status === "blocked") {
+          const card = el("div", "blocked-card");
+          card.appendChild(el("div", "blocked-icon", "!"));
+          const copy = el("div", "blocked-copy");
+          copy.appendChild(el("div", "eyebrow", "Review blocked"));
+          copy.appendChild(el("h2", "", "这次审查被阻断了"));
+          copy.appendChild(el("p", "", (task.error && task.error.message) || "合同没有完成解析或审查，可以点击重试。"));
+          copy.appendChild(el("div", "blocked-hint", "原始文件已保留。可以先重试；如果文件损坏、加密或为空，请重新上传正确文件。"));
+          card.appendChild(copy);
+          const retry = el("button", "btn btn-primary", "重新审查");
+          retry.type = "button";
+          retry.id = "retryBtn";
+          card.appendChild(retry);
+          els.statePanel.appendChild(card);
+          return;
+        }
+
+        const activeStatus = ACTIVE_STATUSES.has(task.status) ? task.status : "pending";
+        const messages = {
+          pending: ["合同已进入处理队列", "后台正在准备解析，请稍候。"],
+          parsing: ["正在读取合同正文", "正在提取段落、条款与元数据；PDF 会优先使用 MinerU 云端解析，失败时回退到本地文本层。"],
+          reviewing: ["正在审查条款风险", "规则引擎和 qwen-flash 正在逐条核查，并把证据定位回原文。完成后会自动展示结果。"]
+        };
+        const currentMessage = messages[activeStatus] || messages.pending;
+        const card = el("div", "progress-card");
+        card.appendChild(el("div", "progress-spinner"));
+        const copy = el("div", "progress-copy");
+        copy.appendChild(el("div", "eyebrow", "Review in progress"));
+        copy.appendChild(el("h2", "", currentMessage[0]));
+        copy.appendChild(el("p", "", currentMessage[1]));
+        card.appendChild(copy);
+        card.appendChild(timelineFor(activeStatus));
+        els.statePanel.appendChild(card);
+      }
+
+      function docInfoFor(task) {
+        const parse = task.parse || {};
+        const clauseCount = (task.clauses || []).length;
+        const method = METHOD_LABEL[parse.method] || parse.method || "解析结果";
+        els.docInfo.textContent = `${method} · ${clauseCount} 个条款 · ${(task.source_text || "").length} 字符`;
+        els.docInfo.title = parse.note || "";
+      }
+
+      function renderDocument(task) {
+        docInfoFor(task);
+        els.docBody.replaceChildren();
+        const text = task.source_text || "";
+        const chars = Array.from(text);
+        const risks = task.risks || [];
+        const riskById = new Map(risks.map((risk) => [risk.id, risk]));
+        if (!text) {
+          const empty = el("div", "doc-placeholder");
+          empty.appendChild(el("div", "placeholder-mark", "§"));
+          empty.appendChild(el("div", "", "合同正文为空，请重试或重新上传。"));
+          els.docBody.appendChild(empty);
+          return;
+        }
+
+        const intervals = [];
+        risks.forEach((risk) => {
+          if (
+            Number.isInteger(risk.start) &&
+            Number.isInteger(risk.end) &&
+            risk.start >= 0 &&
+            risk.end <= chars.length &&
+            risk.start < risk.end
+          ) {
+            intervals.push({
+              id: risk.id,
+              start: risk.start,
+              end: risk.end,
+              severity: risk.severity,
+              title: risk.title || "风险"
+            });
+          }
+        });
+
+        const boundaries = new Set([0, chars.length]);
+        intervals.forEach((interval) => {
+          boundaries.add(interval.start);
+          boundaries.add(interval.end);
+        });
+        const points = Array.from(boundaries).sort((a, b) => a - b);
+        const fragment = document.createDocumentFragment();
+        for (let index = 0; index < points.length - 1; index += 1) {
+          const start = points[index];
+          const end = points[index + 1];
+          if (end <= start) continue;
+          const chunk = chars.slice(start, end).join("");
+          const active = intervals
+            .filter((interval) => interval.start <= start && interval.end >= end)
+            .sort((a, b) => (riskById.get(a.id)?.start || 0) - (riskById.get(b.id)?.start || 0));
+          if (!active.length) {
+            fragment.appendChild(document.createTextNode(chunk));
+            continue;
+          }
+          const mark = el("span", "mark");
+          const hasHigh = active.some((item) => item.severity === "high");
+          mark.classList.add(hasHigh ? "mark-high" : "mark-medium");
+          mark.dataset.riskIds = active.map((item) => item.id).join(" ");
+          mark.tabIndex = 0;
+          mark.setAttribute("role", "button");
+          mark.title = `点击查看：${active.map((item) => item.title).join("、")}`;
+          mark.setAttribute("aria-label", `风险高亮：${active.map((item) => item.title).join("、")}。点击查看风险卡片`);
+          if (state.selectedRiskId && active.some((item) => item.id === state.selectedRiskId)) {
+            mark.classList.add("active");
+          }
+          mark.textContent = chunk;
+          fragment.appendChild(mark);
+        }
+        els.docBody.appendChild(fragment);
+        els.docBody.scrollTop = 0;
+      }
+
+      function riskLocation(risk) {
+        if (!risk.clause_id) return ["全文缺失 · 没有找到对应条款"];
+        const parts = [];
+        if (risk.page) parts.push(`第 ${risk.page} 页`);
+        if (risk.paragraph_index) parts.push(`第 ${risk.paragraph_index} 段`);
+        if (risk.clause_heading) parts.push(risk.clause_heading);
+        return parts.length ? parts : ["对应条款"];
+      }
+
+      function createRiskCard(risk) {
+        const card = el("article", "risk-card");
+        card.dataset.riskId = risk.id;
+        card.tabIndex = 0;
+        card.setAttribute("role", "button");
+        card.setAttribute("aria-pressed", state.selectedRiskId === risk.id ? "true" : "false");
+        if (state.selectedRiskId === risk.id) card.classList.add("active");
+
+        const head = el("div", "card-head");
+        head.appendChild(el("span", `card-level ${risk.severity === "high" ? "high" : "medium"}`, RISK_LABEL[risk.severity] || risk.severity));
+        head.appendChild(el("span", "card-source", SOURCE_LABEL[risk.source] || risk.source || "规则"));
+        card.appendChild(head);
+        card.appendChild(el("h3", "", risk.title || "未命名风险"));
+
+        const location = el("div", "card-location");
+        riskLocation(risk).forEach((part) => location.appendChild(el("span", "", part)));
+        if (risk.start === null || risk.start === undefined) {
+          location.appendChild(el("span", "no-anchor", "无原文坐标"));
+        }
+        card.appendChild(location);
+
+        if (risk.quote) {
+          card.appendChild(el("blockquote", "card-quote", risk.quote));
+        } else {
+          card.appendChild(el("blockquote", "card-quote missing", "未在合同正文中找到对应条款，属于全文缺失项。"));
+        }
+
+        const reason = el("div", "card-section");
+        reason.appendChild(el("div", "section-label", "风险原因"));
+        reason.appendChild(el("p", "", risk.reason || "未提供原因说明。"));
+        card.appendChild(reason);
+
+        const suggestion = el("div", "card-section suggestion");
+        suggestion.appendChild(el("div", "section-label", "修改建议"));
+        suggestion.appendChild(el("p", "", risk.suggestion || "未提供修改建议。"));
+        card.appendChild(suggestion);
+        return card;
+      }
+
+      function renderRiskPane(task) {
+        const risks = task.risks || [];
+        const highCount = risks.filter((risk) => risk.severity === "high").length;
+        const mediumCount = risks.filter((risk) => risk.severity === "medium").length;
+        els.riskCounts.textContent = risks.length
+          ? `高风险 ${highCount} · 中风险 ${mediumCount}`
+          : "未发现高/中风险";
+
+        const analysis = task.analysis || {};
+        els.analysisMode.classList.remove("hidden", "partial", "rules");
+        if (analysis.mode) {
+          els.analysisMode.textContent = MODE_LABEL[analysis.mode] || analysis.mode;
+          els.analysisMode.title = analysis.note || "";
+          if (analysis.mode === "partial") els.analysisMode.classList.add("partial");
+          else if (analysis.mode === "rules") els.analysisMode.classList.add("rules");
+        } else {
+          els.analysisMode.classList.add("hidden");
+        }
+
+        els.riskList.replaceChildren();
+        if (analysis.mode && analysis.mode !== "llm") {
+          const note = el("div", "fallback-note");
+          note.appendChild(el("span", "note-dot", "◆"));
+          note.appendChild(el("span", "", analysis.note || "部分判断使用了规则引擎兜底。"));
+          els.riskList.appendChild(note);
+        }
+
+        if (!risks.length) {
+          const empty = el("div", "risk-empty");
+          empty.appendChild(el("div", "placeholder-mark", "✓"));
+          empty.appendChild(el("strong", "", "未发现需要展示的高/中风险"));
+          empty.appendChild(el("span", "", "系统仍建议由法务人员复核全文。"));
+          els.riskList.appendChild(empty);
+          return;
+        }
+
+        const groups = [
+          { key: "high", label: "高风险", count: highCount },
+          { key: "medium", label: "中风险", count: mediumCount }
+        ];
+        groups.forEach((group) => {
+          const groupRisks = risks.filter((risk) => risk.severity === group.key);
+          if (!groupRisks.length) return;
+          const title = el("div", `risk-group-title ${group.key}`);
+          title.appendChild(el("span", "group-dot"));
+          title.appendChild(el("span", "", group.label));
+          title.appendChild(el("span", "group-count", `${group.count} 项`));
+          els.riskList.appendChild(title);
+          groupRisks.forEach((risk) => els.riskList.appendChild(createRiskCard(risk)));
+        });
+      }
+
+      function renderTask(task) {
+        state.currentTask = task;
+        els.emptyState.classList.add("hidden");
+        els.workbench.classList.remove("hidden");
+        renderTop(task);
+        renderContractHead(task);
+        renderStatePanel(task);
+        if (task.status === "completed") {
+          els.workspace.classList.remove("hidden");
+          renderDocument(task);
+          renderRiskPane(task);
+        } else {
+          els.workspace.classList.add("hidden");
+        }
+      }
+
+      function showEmpty() {
+        state.currentTask = null;
+        state.currentTaskId = null;
+        els.workbench.classList.add("hidden");
+        els.workspace.classList.add("hidden");
+        els.emptyState.classList.remove("hidden");
+        els.statePanel.replaceChildren();
+        renderTop(null);
+      }
+
+      function stopPolling() {
+        state.pollGeneration += 1;
+        if (state.pollTimer) clearTimeout(state.pollTimer);
+        state.pollTimer = null;
+      }
+
+      function startPolling(id) {
+        stopPolling();
+        const generation = state.pollGeneration;
+        const tick = async () => {
+          if (generation !== state.pollGeneration || state.currentTaskId !== id) return;
+          try {
+            const task = await fetchJson(`/api/contracts/${encodeURIComponent(id)}`);
+            if (generation !== state.pollGeneration || state.currentTaskId !== id) return;
+            renderTask(task);
+            if (ACTIVE_STATUSES.has(task.status)) {
+              state.pollTimer = setTimeout(tick, 900);
+            } else {
+              refreshHistory(id).catch(() => {});
+            }
+          } catch (_error) {
+            if (generation !== state.pollGeneration) return;
+            state.pollTimer = setTimeout(tick, 2200);
+          }
+        };
+        state.pollTimer = setTimeout(tick, 750);
+      }
+
+      async function loadTask(id) {
+        if (!id) return;
+        stopPolling();
+        const generation = ++state.loadGeneration;
+        state.currentTaskId = id;
+        state.loadGeneration = generation;
+        state.selectedRiskId = null;
+        saveLastTask(id);
+        if (els.taskSelect.querySelector(`option[value="${id}"]`)) els.taskSelect.value = id;
+        try {
+          const task = await fetchJson(`/api/contracts/${encodeURIComponent(id)}`);
+          if (generation !== state.loadGeneration || state.currentTaskId !== id) return;
+          renderTask(task);
+          if (ACTIVE_STATUSES.has(task.status)) startPolling(id);
+        } catch (error) {
+          if (generation !== state.loadGeneration) return;
+          showNotice(`加载审查任务失败：${error.message}`);
+        }
+      }
+
+      function selectRisk(id, options) {
+        const opts = options || {};
+        const task = state.currentTask;
+        if (!task) return;
+        const risks = task.risks || [];
+        if (!risks.some((risk) => risk.id === id)) return;
+        state.selectedRiskId = id;
+
+        $$(".risk-card", els.riskList).forEach((card) => {
+          const active = card.dataset.riskId === id;
+          card.classList.toggle("active", active);
+          card.setAttribute("aria-pressed", active ? "true" : "false");
+        });
+        $$(".mark", els.docBody).forEach((mark) => {
+          const ids = (mark.dataset.riskIds || "").split(/\s+/);
+          mark.classList.toggle("active", ids.includes(id));
+        });
+
+        if (opts.scrollDoc) {
+          const mark = $$(".mark", els.docBody).find((item) => (item.dataset.riskIds || "").split(/\s+/).includes(id));
+          if (mark) mark.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+        if (opts.scrollCard) {
+          const card = $$(".risk-card", els.riskList).find((item) => item.dataset.riskId === id);
+          if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      }
+
+      function isAllowedUpload(file) {
+        const name = (file && file.name ? file.name : "").toLowerCase();
+        return [".docx", ".pdf", ".txt"].some((suffix) => name.endsWith(suffix));
+      }
+
+      async function uploadFile(file) {
+        if (!file || state.busy) return;
+        if (!isAllowedUpload(file)) {
+          showNotice("仅支持上传 .docx、.pdf、.txt 格式的合同文件。");
+          return;
+        }
+        setBusy(true);
+        clearNotice();
+        const form = new FormData();
+        form.append("file", file);
+        try {
+          const created = await fetchJson("/api/contracts", { method: "POST", body: form });
+          await loadTask(created.id);
+          await refreshHistory(created.id);
+        } catch (error) {
+          showNotice(`上传失败：${error.message}`);
+        } finally {
+          setBusy(false);
+        }
+      }
+
+      async function startDemo(demoId) {
+        if (state.busy) return;
+        setBusy(true);
+        clearNotice();
+        try {
+          const created = await fetchJson(`/api/demo/${encodeURIComponent(demoId)}`, { method: "POST" });
+          await loadTask(created.id);
+          await refreshHistory(created.id);
+        } catch (error) {
+          showNotice(`示例启动失败：${error.message}`);
+        } finally {
+          setBusy(false);
+        }
+      }
+
+      async function retryTask() {
+        if (state.busy || !state.currentTaskId) return;
+        const id = state.currentTaskId;
+        setBusy(true);
+        clearNotice();
+        try {
+          await fetchJson(`/api/contracts/${encodeURIComponent(id)}/retry`, { method: "POST" });
+          await loadTask(id);
+          await refreshHistory(id);
+        } catch (error) {
+          showNotice(`重试失败：${error.message}`);
+        } finally {
+          setBusy(false);
+        }
+      }
+
+      async function initialize() {
+        try {
+          const tasks = await refreshHistory();
+          if (!tasks.length) {
+            showEmpty();
+            return;
+          }
+          const saved = readLastTask();
+          const id = tasks.some((task) => task.id === saved) ? saved : tasks[0].id;
+          els.taskSelect.value = id;
+          await loadTask(id);
+        } catch (error) {
+          showEmpty();
+          showNotice(`无法读取历史任务：${error.message}`);
+        }
+      }
+
+      els.uploadButtons.forEach((button) => {
+        button.addEventListener("click", () => {
+          if (!state.busy) els.fileInput.click();
+        });
+      });
+      els.fileInput.addEventListener("change", (event) => {
+        const file = event.target.files && event.target.files[0];
+        event.target.value = "";
+        uploadFile(file);
+      });
+      els.demoButtons.forEach((button) => {
+        button.addEventListener("click", () => startDemo(button.dataset.demo));
+      });
+      els.taskSelect.addEventListener("change", () => {
+        if (els.taskSelect.value) loadTask(els.taskSelect.value);
+      });
+      els.noticeClose.addEventListener("click", clearNotice);
+      els.statePanel.addEventListener("click", (event) => {
+        if (event.target.closest("#retryBtn")) retryTask();
+      });
+
+      els.docBody.addEventListener("click", (event) => {
+        const mark = event.target.closest(".mark");
+        if (!mark) return;
+        const ids = (mark.dataset.riskIds || "").split(/\s+/).filter(Boolean);
+        if (ids.length) selectRisk(ids[0], { scrollCard: true });
+      });
+      els.docBody.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        const mark = event.target.closest(".mark");
+        if (!mark) return;
+        event.preventDefault();
+        const ids = (mark.dataset.riskIds || "").split(/\s+/).filter(Boolean);
+        if (ids.length) selectRisk(ids[0], { scrollCard: true });
+      });
+      els.riskList.addEventListener("click", (event) => {
+        const card = event.target.closest(".risk-card");
+        if (!card) return;
+        selectRisk(card.dataset.riskId, { scrollDoc: true });
+      });
+      els.riskList.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        const card = event.target.closest(".risk-card");
+        if (!card) return;
+        event.preventDefault();
+        selectRisk(card.dataset.riskId, { scrollDoc: true });
+      });
+
+      initialize();
+    })();
+  </script>
+</body>
+</html>
