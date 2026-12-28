@@ -114,6 +114,7 @@ class TaskStore:
             "risks": [],
             "overall_risk": None,
             "analysis": None,
+            "law_rag": None,
             "error": None,
             "report_generated_at": None,
         }
@@ -205,6 +206,7 @@ class TaskStore:
                     "risks": [],
                     "overall_risk": None,
                     "analysis": None,
+                    "law_rag": None,
                     "error": None,
                     "report_generated_at": None,
                 }

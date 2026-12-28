@@ -10,6 +10,7 @@ from ..config import Settings
 from ..llm import LLMClient
 from ..store import StoreError, TaskStore
 from .clauses import split_clauses
+from .law_rag import LawCitationService, unavailable_law_info
 from .metadata import enrich_metadata_with_llm, extract_metadata
 from .parsing import ParseBlockedError, parse_file
 from .report import build_report
@@ -27,10 +28,17 @@ logger = logging.getLogger(__name__)
 
 
 class ContractPipeline:
-    def __init__(self, settings: Settings, store: TaskStore, llm: LLMClient | Any) -> None:
+    def __init__(
+        self,
+        settings: Settings,
+        store: TaskStore,
+        llm: LLMClient | Any,
+        law_citations: LawCitationService | Any | None = None,
+    ) -> None:
         self.settings = settings
         self.store = store
         self.llm = llm
+        self.law_citations = law_citations
 
     def process(self, task_id: str) -> None:
         try:
@@ -86,6 +94,17 @@ class ContractPipeline:
                 )
 
             merged = merge_risks(rule_risks, llm_risks)
+            risks_payload = [risk.to_dict() for risk in merged]
+            law_rag: dict[str, Any] | None = None
+            if self.law_citations is not None:
+                try:
+                    law_rag = self.law_citations.enrich(risks_payload, clauses)
+                except Exception:
+                    logger.exception("任务 %s 法条引用增强异常，按无引用模式继续", task_id)
+                    for risk in risks_payload:
+                        risk["law_refs"] = []
+                        risk["law_ref_status"] = "unavailable"
+                    law_rag = unavailable_law_info(self.settings)
             analysis = summarize_analysis(
                 llm_available,
                 stats,
@@ -97,9 +116,10 @@ class ContractPipeline:
                 current.update(
                     {
                         "metadata": metadata,
-                        "risks": [risk.to_dict() for risk in merged],
+                        "risks": risks_payload,
                         "overall_risk": overall_risk(merged),
                         "analysis": analysis,
+                        "law_rag": law_rag,
                         "error": None,
                     }
                 )

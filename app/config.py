@@ -61,6 +61,17 @@ class Settings:
     max_daily_penalty_rate: float
     max_penalty_ratio: float
 
+    milvus_url: str
+    law_collection: str
+    law_rag_enabled: bool
+    law_top_k: int
+    law_min_score: float
+    law_excerpt_chars: int
+    law_milvus_timeout: float
+    bge_m3_path: str
+    bge_device: str
+    bge_fp16: bool
+
     @property
     def llm_configured(self) -> bool:
         return self.llm_enabled and bool(
@@ -108,5 +119,15 @@ def load_settings(data_dir: Path | None = None) -> Settings:
         llm_batch_clauses=_int_env("LLM_BATCH_CLAUSES", 8),
         max_daily_penalty_rate=_float_env("REVIEW_MAX_DAILY_PENALTY_RATE", 0.005),
         max_penalty_ratio=_float_env("REVIEW_MAX_PENALTY_RATIO", 0.30),
+        milvus_url=os.environ.get("MILVUS_URL", "").strip(),
+        law_collection=os.environ.get("LAW_COLLECTION", "contract_law").strip()
+        or "contract_law",
+        law_rag_enabled=_bool_env("LAW_RAG_ENABLED", True),
+        law_top_k=_int_env("LAW_TOP_K", 3),
+        law_min_score=_float_env("LAW_MIN_SCORE", 0.745),
+        law_excerpt_chars=_int_env("LAW_EXCERPT_CHARS", 180),
+        law_milvus_timeout=_float_env("LAW_MILVUS_TIMEOUT_SECONDS", 5.0),
+        bge_m3_path=os.environ.get("BGE_M3_PATH", "").strip(),
+        bge_device=os.environ.get("BGE_DEVICE", "cpu").strip() or "cpu",
+        bge_fp16=_bool_env("BGE_FP16", False),
     )
-

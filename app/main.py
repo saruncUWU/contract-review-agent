@@ -10,6 +10,7 @@ from fastapi.responses import FileResponse, HTMLResponse, Response
 
 from .config import load_settings
 from .llm import LLMClient
+from .services.law_rag import LawCitationService
 from .services.pipeline import ContractPipeline, TaskRunner
 from .services.report import build_report
 from .store import ALLOWED_SUFFIXES, StoreError, TaskStore
@@ -20,7 +21,7 @@ logger = logging.getLogger(__name__)
 
 settings = load_settings()
 store = TaskStore(settings)
-pipeline = ContractPipeline(settings, store, LLMClient(settings))
+pipeline = ContractPipeline(settings, store, LLMClient(settings), LawCitationService(settings))
 runner = TaskRunner(store, pipeline)
 
 DEMOS = {
@@ -165,4 +166,3 @@ def download_report(task_id: str) -> Response:
             )
         },
     )
-

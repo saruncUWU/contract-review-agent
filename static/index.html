@@ -743,6 +743,12 @@
       line-height: 1.55;
     }
     .fallback-note .note-dot { color: #c88c27; font-size: 14px; line-height: 1.2; }
+    .fallback-note.law-rag-note {
+      color: #34507f;
+      background: #f4f7ff;
+      border-color: #cbd8ef;
+    }
+    .fallback-note.law-rag-note .note-dot { color: #6f8fce; }
     .risk-group-title {
       display: flex;
       align-items: center;
@@ -862,6 +868,60 @@
       overflow-wrap: anywhere;
     }
     .card-section.suggestion p { color: #2e4e78; }
+    .law-section {
+      margin-top: 12px;
+      padding: 10px 10px 2px;
+      border: 1px solid #dce5f4;
+      border-radius: 9px;
+      background: #f8faff;
+    }
+    .law-heading {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 7px;
+      color: #536985;
+      font-size: 11px;
+      font-weight: 740;
+      letter-spacing: .03em;
+    }
+    .law-badge {
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: #365999;
+      background: #e8f0ff;
+      font-size: 10px;
+      font-weight: 760;
+      letter-spacing: 0;
+    }
+    .law-ref {
+      margin-bottom: 8px;
+      padding: 8px 10px;
+      border: 1px solid #e7edf7;
+      border-left: 3px solid #9fb4df;
+      border-radius: 0 7px 7px 0;
+      background: #fff;
+    }
+    .law-article {
+      color: #2f4e86;
+      font-size: 11.5px;
+      font-weight: 760;
+      line-height: 1.45;
+    }
+    .law-excerpt {
+      margin: 4px 0 0;
+      color: #4d5d75;
+      font-family: "Songti SC", "SimSun", "Noto Serif CJK SC", Georgia, serif;
+      font-size: 12px;
+      line-height: 1.72;
+      overflow-wrap: anywhere;
+    }
+    .law-empty {
+      margin-bottom: 8px;
+      color: #8995a9;
+      font-size: 12px;
+      line-height: 1.6;
+    }
     .risk-empty {
       min-height: 240px;
       padding: 24px 18px;
@@ -1534,6 +1594,27 @@
         suggestion.appendChild(el("div", "section-label", "修改建议"));
         suggestion.appendChild(el("p", "", risk.suggestion || "未提供修改建议。"));
         card.appendChild(suggestion);
+        if (risk.law_ref_status) {
+          const lawSection = el("div", "law-section");
+          const heading = el("div", "law-heading");
+          heading.appendChild(el("span", "law-badge", "民法典"));
+          heading.appendChild(el("span", "", "相关法条"));
+          lawSection.appendChild(heading);
+          const refs = Array.isArray(risk.law_refs) ? risk.law_refs : [];
+          if (refs.length) {
+            refs.forEach((ref) => {
+              const item = el("div", "law-ref");
+              item.appendChild(el("div", "law-article", ref.article_no || "条号未识别"));
+              item.appendChild(el("p", "law-excerpt", ref.excerpt || "摘录缺失"));
+              lawSection.appendChild(item);
+            });
+          } else if (risk.law_ref_status === "unavailable") {
+            lawSection.appendChild(el("div", "law-empty", "法条引用暂不可用"));
+          } else {
+            lawSection.appendChild(el("div", "law-empty", "无直接相关法条"));
+          }
+          card.appendChild(lawSection);
+        }
         return card;
       }
 
@@ -1562,6 +1643,18 @@
           note.appendChild(el("span", "note-dot", "◆"));
           note.appendChild(el("span", "", analysis.note || "部分判断使用了规则引擎兜底。"));
           els.riskList.appendChild(note);
+        }
+        if (task.law_rag && task.law_rag.status === "unavailable") {
+          const lawNote = el("div", "fallback-note law-rag-note");
+          lawNote.appendChild(el("span", "note-dot", "§"));
+          lawNote.appendChild(
+            el(
+              "span",
+              "",
+              task.law_rag.note || "法条引用暂不可用，当前按无引用模式完成审查。"
+            )
+          );
+          els.riskList.appendChild(lawNote);
         }
 
         if (!risks.length) {

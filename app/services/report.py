@@ -42,6 +42,7 @@ def build_report(task: dict[str, Any]) -> str:
     metadata = task.get("metadata") or {}
     risks = task.get("risks") or []
     analysis = task.get("analysis") or {}
+    law_rag = task.get("law_rag") or {}
     parse_info = task.get("parse") or {}
     overall = task.get("overall_risk") or "low"
     high_count = sum(1 for risk in risks if risk.get("severity") == "high")
@@ -121,17 +122,45 @@ def build_report(task: dict[str, Any]) -> str:
             [
                 f"- 风险原因：{_value(risk.get('reason'))}",
                 f"- 修改建议：{_value(risk.get('suggestion'))}",
+            ]
+        )
+        if risk.get("law_ref_status") is not None:
+            refs = risk.get("law_refs") or []
+            if refs:
+                lines.append("- 相关法条：")
+                for ref in refs:
+                    article_no = _value(ref.get("article_no"), "条号未识别")
+                    excerpt = _value(ref.get("excerpt"), "摘录缺失")
+                    lines.append(f"  - {article_no}：{excerpt}")
+            elif risk.get("law_ref_status") == "unavailable":
+                lines.append("- 相关法条：法条引用暂不可用（无引用模式）。")
+            else:
+                lines.append("- 相关法条：无直接相关法条。")
+        lines.extend(
+            [
                 f"- 审查口径：{_value(risk.get('basis'))}",
                 f"- 判断来源：{SOURCE_LABEL.get(risk.get('source'), _value(risk.get('source')))}",
                 "",
             ]
         )
 
+    lines.extend(["## 四、审查说明", "", f"- {_value(analysis.get('note'), '规则引擎')}"])
+    if law_rag:
+        if law_rag.get("status") == "available":
+            cited_count = int(law_rag.get("cited_risk_count") or 0)
+            lines.append(
+                f"- 法条引用：已从本地知识库检索，{cited_count} 项风险附有相关法条。"
+            )
+        elif law_rag.get("status") == "unavailable":
+            lines.append(f"- 法条引用：{_value(law_rag.get('note'), '当前为无引用模式。')}")
+        else:
+            lines.append("- 法条引用：本次没有需要检索法条的风险。")
+        lines.append(
+            "- 相关法条由系统从本地知识库检索并逐字摘录，未经模型改写；"
+            "未达到相关性阈值的风险显示“无直接相关法条”。"
+        )
     lines.extend(
         [
-            "## 四、审查说明",
-            "",
-            f"- {_value(analysis.get('note'), '规则引擎')}",
             "- 规则引擎在模型未配置、调用失败或返回无效结果时提供兜底判断；"
             "模型补充的判断须经过字段校验和原文定位，最终风险等级不会低于对应类别的规则等级。",
             "- 金额、期限、保密义务期限和违约金比例等判断属于本系统配置的审查阈值，不是法定结论。",
@@ -140,4 +169,3 @@ def build_report(task: dict[str, Any]) -> str:
         ]
     )
     return "\n".join(lines)
-

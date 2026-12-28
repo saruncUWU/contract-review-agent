@@ -2,10 +2,16 @@ from __future__ import annotations
 
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 
 from app.llm import LLMError
 from app.models import Clause
+from app.services.law_rag import (
+    LawCitationService,
+    LawRAGUnavailable,
+    RetrievalHit,
+)
 from app.services.pipeline import ContractPipeline
 from app.services.review import (
     ReviewStats,
@@ -237,10 +243,10 @@ class PipelineTests(unittest.TestCase):
     def tearDown(self):
         self._tmp.cleanup()
 
-    def run_sales(self, llm):
+    def run_sales(self, llm, law_citations=None):
         text = (PROJECT_ROOT / "samples" / "sales_contract.txt").read_bytes()
         task = self.store.create("sales_contract.txt", ".txt", text)
-        pipeline = ContractPipeline(self.settings, self.store, llm)
+        pipeline = ContractPipeline(self.settings, self.store, llm, law_citations)
         pipeline.process(task["id"])
         return self.store.require(task["id"])
 
@@ -284,6 +290,85 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(done["metadata"]["amount_text"], "人民币480,000元")
         self.assertEqual(done["overall_risk"], "high")
         self.assertTrue(done["risks"][0]["quote"])
+
+    def test_pipeline_attaches_law_refs_and_report(self):
+        class AlwaysHitRetriever:
+            def search(self, queries, top_k):
+                return [
+                    [
+                        RetrievalHit(
+                            article_no="第五百八十五条",
+                            text="当事人可以约定一方违约时应当根据违约情况向对方支付一定数额的违约金。",
+                            score=0.9,
+                        )
+                    ]
+                    for _query in queries
+                ]
+
+        settings = replace(
+            self.settings,
+            law_rag_enabled=True,
+            law_top_k=3,
+            law_min_score=0.5,
+            law_excerpt_chars=180,
+        )
+        service = LawCitationService(settings, retriever=AlwaysHitRetriever())
+        task = self.run_sales(StaticLLM(fail=True), law_citations=service)
+        self.assertEqual(task["status"], "completed")
+        self.assertEqual(task["law_rag"]["status"], "available")
+        self.assertGreater(task["law_rag"]["cited_risk_count"], 0)
+        for risk in task["risks"]:
+            self.assertEqual(risk["law_ref_status"], "found")
+            self.assertEqual(risk["law_refs"][0]["article_no"], "第五百八十五条")
+            self.assertTrue(risk["law_refs"][0]["excerpt"])
+        report = self.store.read_report(task["id"])
+        self.assertIn("- 相关法条：", report)
+        self.assertIn("第五百八十五条", report)
+        self.assertIn("未经模型改写", report)
+
+    def test_pipeline_marks_no_direct_law_when_below_threshold(self):
+        class NoHitRetriever:
+            def search(self, queries, top_k):
+                return [
+                    [RetrievalHit(article_no="第五百八十五条", text="不相关的候选。", score=0.1)]
+                    for _query in queries
+                ]
+
+        settings = replace(
+            self.settings,
+            law_rag_enabled=True,
+            law_min_score=0.5,
+            law_top_k=3,
+        )
+        service = LawCitationService(settings, retriever=NoHitRetriever())
+        task = self.run_sales(StaticLLM(fail=True), law_citations=service)
+        self.assertEqual(task["status"], "completed")
+        self.assertEqual(task["law_rag"]["status"], "available")
+        self.assertEqual(task["law_rag"]["cited_risk_count"], 0)
+        self.assertTrue(all(r["law_ref_status"] == "none" for r in task["risks"]))
+        report = self.store.read_report(task["id"])
+        self.assertIn("无直接相关法条", report)
+
+    def test_pipeline_degrades_when_law_retrieval_is_unavailable(self):
+        class FailedRetriever:
+            def search(self, queries, top_k):
+                raise LawRAGUnavailable("集合不可用")
+
+        settings = replace(
+            self.settings,
+            law_rag_enabled=True,
+            law_top_k=3,
+            law_min_score=0.5,
+        )
+        service = LawCitationService(settings, retriever=FailedRetriever())
+        task = self.run_sales(StaticLLM(fail=True), law_citations=service)
+        self.assertEqual(task["status"], "completed")
+        self.assertEqual(task["analysis"]["mode"], "rules")
+        self.assertEqual(task["law_rag"]["status"], "unavailable")
+        self.assertTrue(all(r["law_ref_status"] == "unavailable" for r in task["risks"]))
+        self.assertTrue(all(r["law_refs"] == [] for r in task["risks"]))
+        report = self.store.read_report(task["id"])
+        self.assertIn("无引用模式", report)
 
 
 if __name__ == "__main__":
